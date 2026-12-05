@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -47,6 +49,57 @@ func TestClientEnsureSessionRefreshesAndSaves(t *testing.T) {
 	}
 	if loaded.AccessToken != "new-access" {
 		t.Fatalf("expected saved access token to refresh, got %s", loaded.AccessToken)
+	}
+}
+
+func TestConcurrentRefreshUsesOneRotation(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	var calls int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&calls, 1)
+		time.Sleep(30 * time.Millisecond)
+		_ = json.NewEncoder(w).Encode(map[string]any{"access_token": "new-access", "refresh_token": "new-refresh", "expires_in": 900})
+	}))
+	defer server.Close()
+	t.Setenv("DISTLANG_AUTH_BASE_URL", server.URL)
+	if err := SaveSession(Session{AuthBaseURL: server.URL, AccessToken: "old", RefreshToken: "old", ExpiresAt: time.Now().Add(-time.Minute)}); err != nil {
+		t.Fatal(err)
+	}
+	var wg sync.WaitGroup
+	errs := make(chan error, 10)
+	for i := 0; i < 10; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, err := NewClient(server.URL).EnsureSession()
+			errs <- err
+		}()
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := atomic.LoadInt32(&calls); got != 1 {
+		t.Fatalf("expected one refresh, got %d", got)
+	}
+}
+
+func TestRefreshFailureKeepsSession(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { http.Error(w, "temporary failure", 503) }))
+	defer server.Close()
+	t.Setenv("DISTLANG_AUTH_BASE_URL", server.URL)
+	if err := SaveSession(Session{AuthBaseURL: server.URL, AccessToken: "old", RefreshToken: "old", ExpiresAt: time.Now().Add(-time.Minute)}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := NewClient(server.URL).EnsureSession(); err == nil {
+		t.Fatal("expected refresh failure")
+	}
+	if _, err := LoadSession(); err != nil {
+		t.Fatalf("refresh failure removed saved session: %v", err)
 	}
 }
 

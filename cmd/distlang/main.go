@@ -46,6 +46,8 @@ func main() {
 			commandHelpDeploy()
 		case "helpers":
 			commandHelpHelpers()
+		case "mcp":
+			commandHelpMCP()
 		case "helpers-auth", "helpersauth":
 			commandHelpHelpersAuth()
 		case "helpers-auth-status", "helpersauthstatus":
@@ -84,6 +86,8 @@ func main() {
 		os.Exit(runDeploy(args))
 	case "helpers":
 		os.Exit(runHelpers(args))
+	case "mcp":
+		os.Exit(runMCP(args))
 	case "run":
 		os.Exit(runRun(args))
 	case "debug":

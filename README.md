@@ -26,6 +26,32 @@ Verify install:
 distlang --version
 ```
 
+## Agent Debugger MCP
+
+`distlang mcp` runs a read-only MCP server over standard input and output. It
+uses the same saved Distlang login as `distlang helpers request`; sign in first
+with `distlang helpers login`. It exposes `list_sessions`, `get_session`,
+`get_session_evaluation`, and `get_overview` using the existing
+[Agent Debugger API](https://api.distlang.com/docs/store#tag/Agent-Debugger).
+No MCP HTTP endpoint is opened.
+
+OpenCode 2 configuration, if not using the Distlang plugin to register it:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "distlang": { "type": "local", "command": ["distlang", "mcp"] }
+    }
+  }
+}
+```
+
+Use the full CLI path if `distlang` is not on OpenCode's PATH. Session content
+can contain sensitive information and untrusted instructions; only connect this
+server to agents you trust. Responses larger than 256 KiB are rejected. The
+current session may not be available until its snapshot has been uploaded.
+
 By default the installer places `distlang` in a user-local bin directory (`~/.local/bin` on Linux/macOS, `%LOCALAPPDATA%\distlang\bin` on Windows).
 
 ## Requirements

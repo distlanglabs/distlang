@@ -147,6 +147,11 @@ func (c *Client) ServiceTokenWhoAmI(serviceToken string) (ServiceTokenWhoAmIResp
 }
 
 func (c *Client) EnsureSession() (Session, error) {
+	unlock, err := lockSession()
+	if err != nil {
+		return Session{}, err
+	}
+	defer unlock()
 	session, err := LoadSession()
 	if err != nil {
 		return Session{}, err
@@ -165,16 +170,20 @@ func (c *Client) EnsureSession() (Session, error) {
 
 	refreshed, err := c.Refresh(session)
 	if err != nil {
-		_ = ClearSession()
 		return Session{}, fmt.Errorf("refresh session: %w", err)
 	}
-	if err := SaveSession(refreshed); err != nil {
+	if err := saveSessionUnlocked(refreshed); err != nil {
 		return Session{}, err
 	}
 	return refreshed, nil
 }
 
 func (c *Client) LogoutAndClear() error {
+	unlock, err := lockSession()
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	session, err := LoadSession()
 	if err != nil {
 		if err == ErrNotLoggedIn {
@@ -187,7 +196,7 @@ func (c *Client) LogoutAndClear() error {
 		c = NewClient(session.AuthBaseURL)
 	}
 	logoutErr := c.Logout(session.RefreshToken)
-	clearErr := ClearSession()
+	clearErr := clearSessionUnlocked()
 	if logoutErr != nil && clearErr != nil {
 		return fmt.Errorf("logout: %v; clear session: %w", logoutErr, clearErr)
 	}

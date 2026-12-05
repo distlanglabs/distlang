@@ -13,6 +13,7 @@ var commands = []commandInfo{
 	{Name: "target", Description: "Manage target setup scaffolding", Usage: "distlang target <subcommand>"},
 	{Name: "deploy", Description: "Deploy to Distlang hosting or a provider", Usage: "distlang deploy <file> [--target=distlang|cloudflare] | distlang deploy <list|delete|debug>"},
 	{Name: "helpers", Description: "Manage Distlang helper auth session and store access", Usage: "distlang helpers <auth|login|request|serve|store|whoami|logout>"},
+	{Name: "mcp", Description: "Serve read-only Agent Debugger tools over MCP stdio", Usage: "distlang mcp"},
 	{Name: "run", Description: "Run the local V8 runtime", Usage: "distlang run <file> [--v8-port=N] [--set=all|handlerSet1|handlerSet2] [--port1=N] [--port2=N]"},
 	{Name: "debug", Description: "Inspect compiler passes for build or run", Usage: "distlang debug <build|run> <file> [--passes=parse,ir,emit]"},
 	{Name: "version", Description: "Show distlang version information", Usage: "distlang version"},
